@@ -1,24 +1,24 @@
 from sqlalchemy import Double , ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
-from app.database import ormbase
+from app.database import OrmBase
 
-class militarybase(ormbase):
+class MilitaryBase(OrmBase):
     __tablename__= "bases"
     base_id : Mapped[int]= mapped_column(primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(20),nullable=False,unique=True)
     name : Mapped[str]= mapped_column(String(100),nullable=False)
     echelon_type : Mapped[str]= mapped_column(String(30),nullable=False)
-    parent_base_id:Mapped[int | None]=mapped_column( ForeignKey("bases.baseid"),nullable=False)
+    parent_base_id:Mapped[int | None]=mapped_column( ForeignKey("bases.base_id"),nullable=True)
     latitude :Mapped[float]= mapped_column(Double, nullable=False)
     longitude :Mapped[float] = mapped_column(Double, nullable=False)
     status :Mapped[str]= mapped_column(String(20), default="Active",nullable=False)
 
-class Corridor(ormbase):
+class Corridor(OrmBase):
     __tablename__ = "corridors"
     corridor_id :Mapped[int]= mapped_column(primary_key=True, autoincrement=True)
     code:Mapped[str] = mapped_column(String(30),unique=True, nullable= False)
-    from_base_id:Mapped[int]= mapped_column(ForeignKey="bases.base_id",nullable=False)
-    to_base_id:Mapped[int] = mapped_column(ForeignKey="bases.base_id", nullable=False)
+    from_base_id:Mapped[int]= mapped_column(ForeignKey("bases.base_id"),nullable=False)
+    to_base_id:Mapped[int] = mapped_column(ForeignKey("bases.base_id"), nullable=False)
     distance_km :Mapped[float] = mapped_column(Double, nullable=False)
     max_tonnage:Mapped[float] = mapped_column(Double,nullable=False)
     threat_score :Mapped[float]= mapped_column(Double, default=0.0,nullable=False)
