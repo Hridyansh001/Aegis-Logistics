@@ -81,11 +81,20 @@ def seed_inventory_if_empty():
 async def lifespan(app: FastAPI):
     OrmBase.metadata.create_all(bind=engine)
     seed_theater_if_empty()
+    seed_inventory_if_empty()
     yield
 
 
-app = FastAPI(title="Aegis Logistics Engine", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Aegis Logistics Engine", version="0.2.0", lifespan=lifespan)
 
+@app.get("/")
+def health_check():
+    return {
+        "service": "Aegis Logistics Engine",
+        "status": "ONLINE",
+        "docs_url": "/docs",
+        "topology_url": "/api/v1/theater/topology",
+    }
 
 @app.get("/api/v1/theater/topology", response_model=TheaterTopologyOut)
 def get_theater_topology(db: Session = Depends(get_db)):
@@ -119,3 +128,18 @@ def update_corridor_threat(corridor_id: int, payload: ThreatUpdateIn, db: Sessio
     db.commit()
     db.refresh(corridor)
     return corridor
+
+@app.get("/api/v1/inventory/items",response_model=list[SupplyItemOut])
+def list_supply_items (db:Session=Depends(get_db)):
+    return db.scalars(select(SupplyItem).order_by(SupplyItem.item_id)).all()
+
+@app.get("/api/v1/inventory/bases/{base_id}", response_model=list[InventoryBatchOut])
+def get_base_inventory(base_id:int,db:Session=Depends(get_db)):
+    base= db.get(MilitaryBase,base_id)
+    if not base:
+        raise HTTPException(status_code=404, detail="inventory not found")
+
+@app.post("/api/v1/inventory/reserve", response_model=StockReservationOut)
+def reserve_stock(payload : StockReservationIn, db:Session= Depends(get_db)):
+    base = db.get(MilitaryBase,payload.base_id)
+    
