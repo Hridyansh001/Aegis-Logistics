@@ -23,6 +23,7 @@ class Corridor(OrmBase):
     max_tonnage:Mapped[float] = mapped_column(Double,nullable=False)
     threat_score :Mapped[float]= mapped_column(Double, default=0.0,nullable=False)
     status :Mapped[str] = mapped_column(String(20),default="OPEN", nullable=False)
+    
 class SupplyItem(OrmBase):
     __tablename__="supplyitem"
     item_id:Mapped[int]= mapped_column(primary_key=True,autoincrement=True)

@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import OrmBase, SessionLocal, engine, get_db
-from app.models import Corridor, MilitaryBase
-from app.schemas import CorridorOut, TheaterTopologyOut, ThreatUpdateIn
+from app.models import Corridor, MilitaryBase,SupplyItem,InventoryBatch
+from app.schemas import CorridorOut, TheaterTopologyOut, ThreatUpdateIn,InventoryBatchOut,SupplyItemOut,AllocatedBatchDetails,StockReservationIn,StockReservationOut
 
 
 def seed_theater_if_empty():
