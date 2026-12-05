@@ -28,3 +28,38 @@ class TheaterTopologyOut(BaseModel):
     bases:list[BaseOut]
     corridors:list[CorridorOut]
 
+class SupplyItemOut(BaseModel):
+    model_config=ConfigDict(alias_generator=True)
+    item_id:int
+    sku:str
+    name:str
+    category:str
+    unit_weight_kg:float
+
+class InventoryBatchOut(BaseModel):
+    model_config=ConfigDict(from_attributes=True)
+    batch_id:int
+    base_id:int
+    item_id:int
+    lot_nmber:str
+    quantity_available:int
+    quantity_reserved:int
+    priority_rank:int
+
+class StockReservationIn(BaseModel):
+    base_id:int
+    item_sku:str
+    quantity:int=Field(gt=0, description="no of units to reserve")
+
+class AllocatedBatchDetails(BaseModel):
+    batch_id:int
+    lot_number:str
+    reserved_now:int
+    remaining_available:int
+
+class StockReservationOut(BaseModel):
+    base_id:int
+    item_sku:str
+    total_reserved:int
+    total_weight_tonnes:float
+    allocations:list[AllocatedBatchDetails]
