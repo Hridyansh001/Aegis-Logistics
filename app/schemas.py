@@ -11,10 +11,8 @@ class BaseOut(BaseModel):
     longitude:float
     status:str
 
-
 class CorridorOut(BaseModel):
     model_config= ConfigDict(from_attributes=True)
-
     corridor_id:int
     code:str
     from_base_id:int
@@ -29,3 +27,4 @@ class ThreatUpdateIn(BaseModel):
 class TheaterTopologyOut(BaseModel):
     bases:list[BaseOut]
     corridors:list[CorridorOut]
+
