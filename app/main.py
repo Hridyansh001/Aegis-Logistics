@@ -45,6 +45,37 @@ def seed_theater_if_empty():
         db.add_all(corridors)
         db.commit()
 
+def seed_inventory_if_empty():
+    with SessionLocal() as db:
+        existing_item = db.scalar(select(SupplyItem).limit(1))
+        if existing_item:
+         return 
+        depot = db.scalar(select(MilitaryBase).where(MilitaryBase.code=="DEPOT-NORTH"))
+        staging=db.scalar(select(MilitaryBase).where(MilitaryBase.code=="STAGE-BRAVO"))
+        if not depot or not staging:
+            return 
+        medkit = SupplyItem(sku="MED-TRAUMA", name="COMBAT TRAUMA MED KIT",category="MEDICAL",unit_weight_kg=4.0)
+        ammo_crate= SupplyItem(sku="AMMO CRATE", name="5.5 CALIBER AMMO", category="AMMUNITION", unit_weight_kg=6.0)
+        fuel_drum= SupplyItem(sku="FUEL", name="FUEL DRUM", category="FUEL SUPPLY", unit_weight_kg = 5.0)
+        db.add_all([medkit,ammo_crate,fuel_drum])
+        db.flush()
+
+        batches=[
+            # different lots at depot base north
+            InventoryBatch(base_id=depot.base_id, item_id=medkit.item_id, lot_number="LOT-01", quantity_available=40, priority_rank=1),
+            InventoryBatch(base_id= depot.base_id, item_id = medkit.item_id, lot_number="LOT-02", quantity_available=60, priority_rank =1),
+            InventoryBatch(base_id= depot.base_id, item_id= ammo_crate.item_id, lot_number = "LOT-03", quantity_available= 40, priority_rank = 2),
+            InventoryBatch(base_id= depot.base_id, item_id= fuel_drum.item_id, lot_number = "LOT-04", quantity_available= 30, priority_rank = 1 ),
+            
+            # reserve stock at staging stage bravo 
+
+            InventoryBatch(base_id= staging.base_id, item_id = medkit.item_id, lot_number = "LOT-05" , quantity_available = 50, priority_rank =1),
+
+            InventoryBatch(base_id= staging.base_id, item_id= ammo_crate.item_id, lot_number = "LOT-06", quantity_available= 60, priority_rank = 56)       
+        ]
+        db.add_all(batches)
+        db.commit()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
