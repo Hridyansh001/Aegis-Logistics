@@ -3,3 +3,39 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Iterable, Protocol
 
+class CorridorLike(Protocol):
+    corridor_id :int
+    code:str
+    from_base_id: int
+    to_base_id: int
+    distance_km: float
+    max_tonnage: float
+    threat_score: float
+    status: str
+
+@dataclass (frozen=True)
+class routeplan:
+    corridor_ids: list[int]
+    corridor_codes: list[str]
+    base_ids: list[int]
+    total_distance_km: float
+    total_weighted_cost: float
+
+def find_tactical_route(
+        corridors :Iterable[CorridorLike],
+        start_base_id:int,
+        goal_base_id: int,
+        required_tonnes: float,
+        threat_weight: float = 5.0,
+)-> routeplan | None:
+    if required_tonnes<0 or threat_weight<0:
+        raise ValueError("the weight is below 0 ")
+    if start_base_id== goal_base_id:      # means that the start base id is only goal base id so the best route plan would be empty
+        
+        return routeplan(
+            corridor_ids=[],
+            corridor_codes=[],
+            base_ids=[start_base_id],
+            total_distance_km=0.0,
+            total_weighted_cost=0.0
+        )
