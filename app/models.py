@@ -25,7 +25,7 @@ class Corridor(OrmBase):
     status :Mapped[str] = mapped_column(String(20),default="OPEN", nullable=False)
     
 class SupplyItem(OrmBase):
-    __tablename__="supplyitem"
+    __tablename__="supply_items"
     item_id:Mapped[int]= mapped_column(primary_key=True,autoincrement=True)
     sku:Mapped[str]=mapped_column(String(30), unique=True, nullable=False)
     name:Mapped[str] = mapped_column(String(100),nullable=False)

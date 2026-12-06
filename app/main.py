@@ -189,3 +189,7 @@ def reserve_stock(payload : StockReservationIn, db:Session= Depends(get_db)):
             total_weight_tonnes=total_weight_tonnes,
             allocations=allocations,
         )
+    
+
+
+
