@@ -30,7 +30,7 @@ def seed_theater_if_empty():
         db.flush()
 
         fob_alpha = MilitaryBase(
-            code="FOB-ALPHA", name="FOB Alpha (Highland Sector)",
+            code="FOB-ALPHA", name="FOB Alpha (Highland Sector)", 
             echelon_type="FOB", parent_base_id=staging.base_id,
             latitude=34.58, longitude=78.10
         )
@@ -142,4 +142,13 @@ def get_base_inventory(base_id:int,db:Session=Depends(get_db)):
 @app.post("/api/v1/inventory/reserve", response_model=StockReservationOut)
 def reserve_stock(payload : StockReservationIn, db:Session= Depends(get_db)):
     base = db.get(MilitaryBase,payload.base_id)
-    
+    if not base:
+        raise HTTPException(status_code=404, detail="base is not available")
+    item = db.scalar(select(SupplyItem).where(SupplyItem.sku== payload.item_sku))
+    if not item:
+        raise HTTPException(status_code=404, detail="item not available")
+    stmt = (
+        select(InventoryBatch).where(InventoryBatch.base_id==payload.base_id, InventoryBatch.item_id==item.item_id, InventoryBatch.quantity_available>0,).order_by(InventoryBatch.priority_rank.asc(), InventoryBatch.batch_id.asc()).with_for_update(skip_locked=True)
+        
+    )
+    locked_batches = db.scalars(stmt).all()
