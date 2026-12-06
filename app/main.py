@@ -152,3 +152,40 @@ def reserve_stock(payload : StockReservationIn, db:Session= Depends(get_db)):
         
     )
     locked_batches = db.scalars(stmt).all()
+
+    remaining_need = payload.quantity
+    allocations :list[AllocatedBatchDetails]=[]
+
+    for batch in locked_batches:
+        if remaining_need==0:
+            break
+        take = min(batch.quantity_available,remaining_need)
+        batch.quantity_available-=take
+        batch.quantity_reserved+=take
+        remaining_need-=take
+
+        allocations.append(
+            AllocatedBatchDetails(
+                batch_id=batch.batch_id,
+                lot_number=batch.lot_number,
+                reserved_now=take,
+                remaining_available=batch.quantity_available,
+            )
+        )
+
+        if remaining_need>0:
+            db.rollback()
+            raise HTTPException(
+                status_code=409, detail="stuff not available as per need"
+
+            )
+        db.commit()
+
+        total_weight_tonnes = round((payload.quantity*item.unit_weight_kg)/1000.0,4)
+        return StockReservationOut(
+            base_id=payload.base_id,
+            item_sku=payload.item_sku,
+            total_reserved=payload.quantity,
+            total_weight_tonnes=total_weight_tonnes,
+            allocations=allocations,
+        )
