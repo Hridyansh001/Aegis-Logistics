@@ -31,7 +31,7 @@ def find_tactical_route(
     if required_tonnes<0 or threat_weight<0:
         raise ValueError("the weight is below 0 ")
     if start_base_id== goal_base_id:      # means that the start base id is only goal base id so the best route plan would be empty
-        
+
         return routeplan(
             corridor_ids=[],
             corridor_codes=[],
@@ -39,3 +39,15 @@ def find_tactical_route(
             total_distance_km=0.0,
             total_weighted_cost=0.0
         )
+    adj: dict[int , list[CorridorLike]]= defaultdict(list)
+    for corridor in corridors:
+        if corridor.status == "COMPROMISED":
+            continue
+        if corridor.max_tonnage<required_tonnes:
+            continue
+        adj[corridor.from_base_id].append(corridor)
+    heap : list[tuple[float,int]]=[(0.0,start_base_id)]
+    best_cost: dict[int, float]= [(start_base_id,0.0)]
+    prev:dict[int, tuple[int, CorridorLike]]={}
+
+    
