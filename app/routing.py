@@ -50,4 +50,23 @@ def find_tactical_route(
     best_cost: dict[int, float]= [(start_base_id,0.0)]
     prev:dict[int, tuple[int, CorridorLike]]={}
 
+    while heap:
+        cost, node = heapq.heappop(heap)
+        if cost>best_cost.get(node,float("inf")):
+            continue
+        if node == goal_base_id:
+            break
+
+        for edge in adj[node]:
+            step_cost =edge.distance_km*(1.0+threat_weight*edge.threat_score)
+            next_cost = cost+step_cost
+            if next_cost<best_cost.get(edge.to_base_id,float("inf")):
+                best_cost[edge.to_base_id]=next_cost
+                prev[edge.to_base_id]=(node,edge)
+                heapq.heappush(heap,(next_cost,edge.to_base_id))
+    
+    if goal_base_id not in best_cost:
+        return None
+    edges:list[CorridorLike]=[]
+    base_ids:list[int]=[goal_base_id]
     
