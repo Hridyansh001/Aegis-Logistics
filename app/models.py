@@ -1,4 +1,4 @@
-from sqlalchemy import Double , ForeignKey, String, Integer
+from sqlalchemy import Double , ForeignKey, String, Integer, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import OrmBase
 
@@ -42,3 +42,22 @@ class InventoryBatch(OrmBase):
     quantity_available: Mapped[int] = mapped_column(Integer, nullable=False)
     quantity_reserved: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     priority_rank: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+class ConvoyMissions(OrmBase):
+    __tablename__="convoy_missions"
+
+    mission_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    callsign: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
+    origin_base_id: Mapped[int] = mapped_column(ForeignKey(MilitaryBase.base_id), nullable=False)
+    destination_base_id: Mapped[int] = mapped_column(ForeignKey(MilitaryBase.base_id), nullable=False)
+    item_id: Mapped[int] = mapped_column(ForeignKey(SupplyItem.item_id), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    cargo_tonnes: Mapped[float] = mapped_column(Double, nullable=False)
+    threat_weight: Mapped[float] = mapped_column(Double, default=5.0, nullable=False)
+    route_corridor_ids: Mapped[list[int]] = mapped_column(JSON, nullable=False)
+    route_corridor_codes: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    total_distance_km: Mapped[float] = mapped_column(Double, nullable=False)
+    weighted_cost: Mapped[float] = mapped_column(Double, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="DISPATCHED", nullable=False)
+
+
