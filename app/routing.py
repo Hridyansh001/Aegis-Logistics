@@ -69,4 +69,20 @@ def find_tactical_route(
         return None
     edges:list[CorridorLike]=[]
     base_ids:list[int]=[goal_base_id]
+    curr = goal_base_id
+    while curr!=start_base_id:
+        parent_base_id, edge = prev[curr]
+        edges.append(edge)
+        base_ids.append(parent_base_id)
+        curr = parent_base_id
     
+    edges.reverse()
+    base_ids.reverse()
+
+    return routeplan(
+        corridor_ids=[e.corridor_id for e in edges],
+        corridor_codes=[e.code for e in edges],
+        base_ids=base_ids,
+        total_distance_km=round(sum(e.distance_km for e in edges), 2),
+        total_weighted_cost=round(best_cost[goal_base_id], 2),
+    )
