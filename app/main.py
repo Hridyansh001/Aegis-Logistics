@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from sqlalchemy.exc import IntegrityError
+from routing import find_tactical_route
 from app.database import OrmBase, SessionLocal, engine, get_db
-from app.models import Corridor, MilitaryBase,SupplyItem,InventoryBatch
-from app.schemas import CorridorOut, TheaterTopologyOut, ThreatUpdateIn,InventoryBatchOut,SupplyItemOut,AllocatedBatchDetails,StockReservationIn,StockReservationOut
+from app.models import Corridor, MilitaryBase,SupplyItem,InventoryBatch, ConvoyMission
+from app.schemas import CorridorOut, TheaterTopologyOut, ThreatUpdateIn,InventoryBatchOut,SupplyItemOut,AllocatedBatchDetails,StockReservationIn,StockReservationOut, ConvoyDispatchin, ConvoyMissionOut
 
 
 def seed_theater_if_empty():
@@ -193,3 +194,59 @@ def reserve_stock(payload : StockReservationIn, db:Session= Depends(get_db)):
 
 
 
+@app.get("/api/v1/convoys", response_model=list[ConvoyMissionOut])
+def list_convoys(db: Session = Depends(get_db)):
+    return db.scalars(select(ConvoyMission).order_by(ConvoyMission.mission_id)).all()
+
+
+@app.post("/api/v1/convoys/dispatch", response_model=ConvoyMissionOut)
+def dispatch_convoy(payload: ConvoyDispatchin, db: Session = Depends(get_db)):
+    origin = db.get(MilitaryBase, payload.origin_base_id)
+    destination = db.get(MilitaryBase, payload.destination_base_id)
+    if not origin or not destination:
+        raise HTTPException(status_code=404, detail="Origin or destination base not found")
+
+    item = db.scalar(select(SupplyItem).where(SupplyItem.sku == payload.item_sku))
+    if not item:
+        raise HTTPException(status_code=404, detail=f"Supply SKU '{payload.item_sku}' not found")
+
+    cargo_tonnes, _ = reserve_stock(db, origin, item, payload.quantity)
+
+    corridors = db.scalars(select(Corridor)).all()
+    route = find_tactical_route(
+        corridors=corridors,
+        start_base_id=origin.base_id,
+        goal_base_id=destination.base_id,
+        required_tonnes=cargo_tonnes,
+        threat_weight=payload.threat_weight,
+    )
+    if route is None:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"No open route from {origin.code} to {destination.code} supports {cargo_tonnes} tonnes.",
+        )
+
+    mission = ConvoyMission(
+        callsign=payload.callsign,
+        origin_base_id=origin.base_id,
+        destination_base_id=destination.base_id,
+        item_id=item.item_id,
+        quantity=payload.quantity,
+        cargo_tonnes=cargo_tonnes,
+        threat_weight=payload.threat_weight,
+        route_corridor_ids=route.corridor_ids,
+        route_corridor_codes=route.corridor_codes,
+        total_distance_km=route.total_distance_km,
+        weighted_cost=route.total_weighted_cost,
+        status="DISPATCHED",
+    )
+    db.add(mission)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=f"Callsign '{payload.callsign}' already exists.")
+
+    db.refresh(mission)
+    return mission

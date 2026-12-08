@@ -43,7 +43,7 @@ class InventoryBatch(OrmBase):
     quantity_reserved: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     priority_rank: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
-class ConvoyMissions(OrmBase):
+class ConvoyMission(OrmBase):
     __tablename__="convoy_missions"
 
     mission_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
