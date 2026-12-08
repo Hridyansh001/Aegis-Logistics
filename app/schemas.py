@@ -63,3 +63,33 @@ class StockReservationOut(BaseModel):
     total_reserved:int
     total_weight_tonnes:float
     allocations:list[AllocatedBatchDetails]
+
+class ConvoyDispatchin(BaseModel):
+    callsign: str = Field(min_length=2, max_length=30)
+    origin_base_id: int
+    destination_base_id: int
+    item_sku: str
+    quantity: int = Field(gt=0)
+    threat_weight: float = Field(default=5.0, ge=0.0, le=50.0)
+
+class ConvoyMissionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    mission_id: int
+    callsign: str
+    origin_base_id: int
+    destination_base_id: int
+    item_id: int
+    quantity: int
+    cargo_tonnes: float
+    threat_weight: float
+    route_corridor_ids: list[int]
+    route_corridor_codes: list[str]
+    total_distance_km: float
+    weighted_cost: float
+    status: str
+
+
+class StrikeWithRerouteOut(BaseModel):
+    corridor: CorridorOut
+    affected_missions: list[ConvoyMissionOut]
