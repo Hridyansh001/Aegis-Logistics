@@ -124,5 +124,5 @@ class AdvisorResponseOut(BaseModel):
     retrieved_doctrine : list[MatchedDoctrineOut]
     live_corridor_alerts:list[str]
     live_convoy_alerts :list[str]
-    recomendations:str
+    recommendation:str
 
