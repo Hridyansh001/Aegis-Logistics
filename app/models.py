@@ -1,6 +1,8 @@
-from sqlalchemy import Double , ForeignKey, String, Integer, JSON
+from sqlalchemy import Double , ForeignKey, String, Integer, JSON, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import OrmBase
+from pgvector.sqlalchemy import VECTOR
+from app.embeddings import EMBEDDING_DIM
 
 class MilitaryBase(OrmBase):
     __tablename__= "bases"
@@ -60,4 +62,12 @@ class ConvoyMission(OrmBase):
     weighted_cost: Mapped[float] = mapped_column(Double, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="DISPATCHED", nullable=False)
 
+class DoctrineChunk(OrmBase):
+    __tablename__ = "doctrine_chunks"
 
+    chunk_id:Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    code:Mapped[str]= mapped_column(String(40), unique=True, nullable=False)
+    title:Mapped[str]= mapped_column(String(120), unique= True, nullable= False)
+    content :Mapped[str] = mapped_column(Text, nullable= False)
+    embedding:Mapped[list[float]]= mapped_column(VECTOR(EMBEDDING_DIM), nullable=False)
+    
