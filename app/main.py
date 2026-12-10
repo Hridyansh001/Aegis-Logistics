@@ -3,7 +3,7 @@ import math
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pgvector.psycopg import register_vector
-from sqlalchemy import event, select
+from sqlalchemy import event, select,text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -236,7 +236,22 @@ def get_theater_topology(db: Session = Depends(get_db)):
     corridors = db.scalars(select(Corridor)).all()
     return TheaterTopologyOut(bases=bases, corridors=corridors)
 
+@app.post("/api/v1/theater/reset")
+def reset_theater(db: Session = Depends(get_db)):
+    db.execute(
+        text(
+            "TRUNCATE TABLE convoy_missions, inventory_batches, corridors, bases, supply_items, doctrine_chunks "
+            "RESTART IDENTITY CASCADE;"
+        )
+    )
+    db.commit()
 
+    seed_theater_if_empty()
+    seed_inventory_if_empty()
+    seed_doctrine_if_empty()
+
+    return {"status": "RESET_COMPLETE"}
+    
 @app.post("/api/v1/intel/corridors/{corridor_id}/strike", response_model=StrikeWithRerouteOut)
 def simulate_corridor_strike(corridor_id: int, db: Session = Depends(get_db)):
     corridor = db.get(Corridor, corridor_id)

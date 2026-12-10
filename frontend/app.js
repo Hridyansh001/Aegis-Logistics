@@ -458,5 +458,24 @@ document.getElementById("advisor-form").addEventListener("submit", async (e) => 
     out.innerHTML = `<div class="advisor-block" style="color:#ff7b72;">${err.message}</div>`;
   }
 });
+document.getElementById("reset-theater-btn").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = "Resetting...";
 
+  try {
+    await apiFetch("/api/v1/theater/reset", { method: "POST" });
+    state.selectedMissionId = null;
+    document.getElementById("callsign-input").value = "CONVOY-01";
+    document.getElementById("dispatch-feedback").hidden = true;
+    document.getElementById("strike-feedback").hidden = true;
+    document.getElementById("advisor-output").innerHTML = "";
+    await refreshAll();
+  } catch (err) {
+    setStatus(false, `RESET FAILED: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Reset Theater";
+  }
+});
 refreshAll();
