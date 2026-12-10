@@ -93,3 +93,36 @@ class ConvoyMissionOut(BaseModel):
 class StrikeWithRerouteOut(BaseModel):
     corridor: CorridorOut
     affected_missions: list[ConvoyMissionOut]
+
+class DoctrineChunkIn(BaseModel):
+    
+    code:str = Field(min_length=2, max_length= 40)
+    title:str = Field(min_length=3, max_length=120)
+
+    content:str = Field(min_length=10)
+    
+class DoctrineChunkOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    chunk_id :int 
+    code:str
+    title:str
+    content:str
+
+class AdvisoryQueryIn(BaseModel):
+    question:str = Field(min_length=3, max_length= 500)
+    top_k :int = Field(default=2, ge=1, le=5)
+
+class MatchedDoctrineOut(BaseModel):
+    code:str
+    title:str
+    content:str
+    similarity:float
+
+class AdvisorResponseOut(BaseModel):
+    question :str 
+    retrieved_doctrine : list[MatchedDoctrineOut]
+    live_corridor_alerts:list[str]
+    live_convoy_alerts :list[str]
+    recomendations:str
+
