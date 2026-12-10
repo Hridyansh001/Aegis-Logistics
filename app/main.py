@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 import math
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pgvector.psycopg import register_vector
 from sqlalchemy import event, select
 from sqlalchemy.exc import IntegrityError
@@ -208,6 +209,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Aegis Logistics Engine", version="0.4.0", lifespan=lifespan)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins = [
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+    ],
+    allow_credentials=False,
+    allow_methods=[*],
+    allow_headers=[*],
+)
 
 @app.get("/")
 def health_check():
