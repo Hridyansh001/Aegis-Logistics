@@ -41,7 +41,7 @@ class InventoryBatchOut(BaseModel):
     batch_id:int
     base_id:int
     item_id:int
-    lot_nmber:str
+    lot_number:str
     quantity_available:int
     quantity_reserved:int
     priority_rank:int

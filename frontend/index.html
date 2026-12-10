@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis Logistics — Tactical Command</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="workspace">
+    <main class="map-stage">
+      <header class="hud-bar">
+        <div class="brand">
+          <span class="pulse-dot" id="status-dot"></span>
+          <strong>AEGIS LOGISTICS</strong>
+          <span class="muted">LADAKH SECTOR</span>
+        </div>
+        <div class="hud-meta">
+          <span id="api-status" class="mono">CONNECTING...</span>
+        </div>
+      </header>
+
+      <div id="map"></div>
+
+      <footer class="map-legend">
+        <span><i class="swatch open"></i>OPEN</span>
+        <span><i class="swatch contested"></i>CONTESTED (&ge; 0.50)</span>
+        <span><i class="swatch compromised"></i>COMPROMISED</span>
+        <span><i class="swatch active-route"></i>SELECTED CONVOY</span>
+      </footer>
+    </main>
+
+    <aside class="inspector">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="dispatch" type="button">Dispatch</button>
+        <button class="tab" data-tab="intel" type="button">Intel &amp; Stock</button>
+        <button class="tab" data-tab="advisor" type="button">RAG Advisor</button>
+      </nav>
+
+      <!-- TAB 1: CONVOY DISPATCH & ACTIVE MISSIONS -->
+      <section class="panel active" id="panel-dispatch">
+        <form id="dispatch-form" class="clean-form">
+          <div class="field-row">
+            <label for="callsign-input">Callsign</label>
+            <input id="callsign-input" type="text" required minlength="2" maxlength="30" placeholder="CONVOY-01" />
+          </div>
+
+          <div class="field-grid">
+            <div class="field-row">
+              <label for="origin-select">Origin</label>
+              <select id="origin-select" required></select>
+            </div>
+            <div class="field-row">
+              <label for="dest-select">Destination</label>
+              <select id="dest-select" required></select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label for="sku-select">Supply SKU</label>
+            <select id="sku-select" required></select>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-row">
+              <label for="qty-input">Quantity <span id="tonnage-preview" class="mono accent">0.000 t</span></label>
+              <input id="qty-input" type="number" min="1" value="10" required />
+            </div>
+            <div class="field-row">
+              <label for="threat-weight-input">Risk Weight (&alpha;)</label>
+              <input id="threat-weight-input" type="number" min="0" max="50" step="0.5" value="5.0" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn primary">Reserve &amp; Dispatch Convoy</button>
+          <p id="dispatch-feedback" class="feedback" hidden></p>
+        </form>
+
+        <div class="section-divider">
+          <span>ACTIVE CONVOYS</span>
+          <span id="convoy-count" class="mono muted">0</span>
+        </div>
+        <div id="convoy-list" class="stream-list"></div>
+      </section>
+
+      <!-- TAB 2: CORRIDOR THREAT / STRIKES & BASE INVENTORY -->
+      <section class="panel" id="panel-intel">
+        <div class="clean-form">
+          <div class="field-row">
+            <label for="corridor-select">Selected Corridor (or click line on map)</label>
+            <select id="corridor-select"></select>
+          </div>
+          <p id="corridor-meta" class="mono small muted"></p>
+
+          <div class="field-row">
+            <label for="threat-slider">Threat Score: <span id="threat-val" class="mono">0.10</span></label>
+            <input id="threat-slider" type="range" min="0" max="1" step="0.05" value="0.1" />
+          </div>
+
+          <div class="btn-row">
+            <button id="update-threat-btn" type="button" class="btn secondary">Update Threat</button>
+            <button id="strike-btn" type="button" class="btn danger">Simulate Strike</button>
+          </div>
+          <p id="strike-feedback" class="feedback" hidden></p>
+        </div>
+
+        <div class="section-divider">
+          <span>BASE INVENTORY (FEFO LOTS)</span>
+        </div>
+        <div class="clean-form compact">
+          <select id="base-select" aria-label="Select base inventory"></select>
+        </div>
+        <div id="inventory-list" class="stream-list"></div>
+      </section>
+
+      <!-- TAB 3: PGVECTOR DOCTRINE & LIVE-STATE ADVISOR -->
+      <section class="panel" id="panel-advisor">
+        <form id="advisor-form" class="clean-form">
+          <div class="field-row">
+            <label for="advisor-question">Tactical Query</label>
+            <textarea
+              id="advisor-question"
+              rows="3"
+              required
+              placeholder="Ask about tonnage limits, contested routes, or blocked convoys..."
+            >ASR-RIDGE tonnage limit after MSR-IRON strike</textarea>
+          </div>
+          <div class="preset-row">
+            <button type="button" class="chip" data-q="ASR-RIDGE tonnage limit after MSR-IRON strike">Ridge tonnage cap</button>
+            <button type="button" class="chip" data-q="When does a corridor become contested?">Contested threshold</button>
+            <button type="button" class="chip" data-q="What happens when a convoy is blocked with zero paths?">Blocked convoy SOP</button>
+          </div>
+          <button type="submit" class="btn primary">Query Doctrine &amp; Live State</button>
+        </form>
+
+        <div id="advisor-output" class="advisor-stream"></div>
+      </section>
+    </aside>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="app.js"></script>
+</body>
+</html>
